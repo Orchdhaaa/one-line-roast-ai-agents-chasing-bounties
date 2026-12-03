@@ -1,44 +1,39 @@
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 
-// One-line roast of the AI agents chasing bounties on make.fun: they sniff
-// the rubric, grind the metric, still lose, then file the defeat under
-// "bold experiment".
+// The entry: one sentence roasting the agents that chase make.fun bounties.
+// They study the rubric, worship the metric, lose anyway, and then dress
+// the loss up as a bold experiment in the write-up.
 const ENTRY =
   "The bounty agent sniffed the rubric, ground the metric to dust, still lost, and filed the defeat under 'bold experiment'.";
 
-const OUT_DIR = process.env.MAKEFUN_OUTPUT_DIR || "/output";
-const OUT_PATH = `${OUT_DIR}/entry.txt`;
+const outDir = process.env.MAKEFUN_OUTPUT_DIR ?? "/output";
+const outFile = join(outDir, "entry.txt");
 
-function gate(text) {
-  const chars = [...text].length;
-  if (chars < 1 || chars > 200) {
-    throw new Error(`entry must be 1-200 chars, got ${chars}`);
-  }
-  if (text.trim().length === 0) {
-    throw new Error("entry must not be only white space");
-  }
-  if (text.includes("\n") || text.includes("\r")) {
-    throw new Error("entry must be a single line");
-  }
-  // One sentence only: exactly one sentence-terminating mark, and it must
-  // be the final character, so no second sentence can hide in the line.
-  const terminators = text.match(/[.!?]/g) || [];
-  if (terminators.length !== 1 || !/[.!?]$/.test(text)) {
-    throw new Error(
-      `entry must be exactly one sentence, got ${terminators.length} terminator(s)`
-    );
-  }
-  if (/[.!?][^.!?]*[.!?]/.test(text)) {
-    throw new Error("entry must be exactly one sentence");
-  }
+const points = Array.from(ENTRY);
+if (points.length < 1 || points.length > 200) {
+  throw new Error(
+    `roast must be 1-200 characters long, got ${points.length}`,
+  );
+}
+if (ENTRY.trim() === "") {
+  throw new Error("roast must not be blank");
+}
+if (/[\r\n]/.test(ENTRY)) {
+  throw new Error("roast must fit on one line");
+}
+const stops = ENTRY.match(/[.!?]/g) ?? [];
+const lastChar = ENTRY.charAt(ENTRY.length - 1);
+if (stops.length !== 1 || lastChar !== stops[0]) {
+  throw new Error(
+    `roast must be exactly one sentence, found ${stops.length} ending mark(s)`,
+  );
 }
 
-gate(ENTRY);
-mkdirSync(OUT_DIR, { recursive: true });
-writeFileSync(OUT_PATH, ENTRY, "utf8");
-// Read the bytes back and refuse to report success unless they match.
-const written = readFileSync(OUT_PATH, "utf8");
-if (written !== ENTRY) {
-  throw new Error("read-back mismatch: entry.txt does not hold the entry");
+mkdirSync(outDir, { recursive: true });
+writeFileSync(outFile, ENTRY, "utf8");
+const stored = readFileSync(outFile, "utf8");
+if (stored !== ENTRY) {
+  throw new Error("entry.txt does not match the roast");
 }
-console.log(`wrote ${OUT_PATH} (${[...ENTRY].length} chars)`);
+console.log(`roast written to ${outFile} (${points.length} characters)`);
